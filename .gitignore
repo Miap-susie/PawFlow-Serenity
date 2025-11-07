@@ -1,0 +1,47 @@
+# Compiled class files
+*.class
+*.log
+
+# Gradle
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+.gradletasknamecache
+
+# Maven/Serenity output (in case present)
+target/
+out/
+.serenity/
+
+# IntelliJ / Eclipse / VS Code
+.idea/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+.vscode/
+bin/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+*.env
+.env.local
+.env.*.local
+
+# Reports
+**/site/serenity/
+**/serenity/**
+
+# Node (if any frontend inside)
+node_modules/
+
+# Coverage
+*.exec
+*.ec
+*.coverage*

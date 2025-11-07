@@ -1,0 +1,118 @@
+defaultTasks 'clean', 'test', 'aggregate'
+
+repositories {
+    mavenCentral()
+    mavenLocal()
+}
+
+buildscript {
+    repositories {
+        maven { url "https://plugins.gradle.org/m2/" }
+        mavenCentral()
+    }
+    dependencies {
+        // Serenity Gradle plugin (provides tasks like 'aggregate' and report generation)
+        classpath "net.serenity-bdd:serenity-gradle-plugin:4.2.22"
+    }
+}
+
+apply plugin: 'java'
+apply plugin: 'eclipse'
+apply plugin: 'idea'
+apply plugin: "net.serenity-bdd.serenity-gradle-plugin"
+
+sourceCompatibility = 17
+targetCompatibility = 17
+
+// Use the Gradle Java toolchain to ensure Java 17 is used for compilation/execution
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+ext {
+    serenity_version = '4.2.22'
+    logback_classic_version = '1.4.14'
+    assertj_core_version = '3.23.1'
+}
+
+dependencies {
+    // Serenity core, JUnit4, Screenplay
+    testImplementation "net.serenity-bdd:serenity-core:${serenity_version}"
+    testImplementation "net.serenity-bdd:serenity-junit:${serenity_version}"
+    testImplementation "net.serenity-bdd:serenity-screenplay:${serenity_version}"
+    testImplementation "net.serenity-bdd:serenity-screenplay-webdriver:${serenity_version}"
+    testImplementation "net.serenity-bdd:serenity-ensure:${serenity_version}"
+    testImplementation "net.serenity-bdd:serenity-screenplay-rest:${serenity_version}"
+    testImplementation "net.serenity-bdd:serenity-cucumber:${serenity_version}"
+    testImplementation "net.serenity-bdd:serenity-junit:${serenity_version}"
+
+    // REST y Screenplay REST
+    testImplementation "net.serenity-bdd:serenity-rest-assured:${serenity_version}"
+    testImplementation "net.serenity-bdd:serenity-screenplay-rest:${serenity_version}"
+
+    // Rest Assured 5.5.0 (compatible con Groovy 4.x)
+    testImplementation "io.rest-assured:rest-assured:5.5.0"
+    testImplementation "io.rest-assured:json-path:5.5.0"
+    testImplementation "io.rest-assured:xml-path:5.5.0"
+    testImplementation "io.rest-assured:json-schema-validator:5.5.0"
+
+    // Ensure Groovy 4.x (Rest-Assured 5.x expects Groovy 4).
+    testImplementation "org.apache.groovy:groovy:4.0.23"
+
+    // Jackson para serialización JSON
+    testImplementation "com.fasterxml.jackson.core:jackson-databind:2.15.2"
+
+    // WireMock para pruebas offline/locales de la API
+    testImplementation "com.github.tomakehurst:wiremock-jre8:2.35.0"
+
+    // Hamcrest (matchers)
+    testImplementation "org.hamcrest:hamcrest:2.2"
+
+    // Cucumber 7 integration with Serenity
+    // Use the standard Serenity Cucumber adapter (compatible with the project's Cucumber 7.x setup)
+    testImplementation "net.serenity-bdd:serenity-cucumber:${serenity_version}"
+    testImplementation "io.cucumber:cucumber-java:7.14.0"
+    testImplementation "io.cucumber:cucumber-junit:7.14.0"
+
+    // Selenium WebDriver (selenium-java bundles the client bindings). Keep devtools if needed.
+    testImplementation "org.seleniumhq.selenium:selenium-java:4.15.0"
+    testImplementation "org.seleniumhq.selenium:selenium-devtools-v119:4.15.0"
+
+    // Assertions y logging
+    testImplementation "org.assertj:assertj-core:${assertj_core_version}"
+    implementation "ch.qos.logback:logback-classic:${logback_classic_version}"
+
+    // JUnit 4
+    testImplementation "junit:junit:4.13.2"
+}
+
+test {
+    useJUnit() // Ejecuta JUnit 4 (no usar useJUnitPlatform aquí)
+    testLogging { events "passed", "skipped", "failed" }
+    finalizedBy aggregate // Genera el reporte Serenity automáticamente
+}
+
+serenity {
+    reports = ["single-page-html"]
+}
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+
+// Forzar compatibilidad de Groovy (Serenity y Rest-Assured)
+configurations.all {
+    resolutionStrategy {
+        // Force Groovy 4.0.23 (Apache groupId) to avoid conflicts between Serenity transitive dependencies and Rest-Assured 5.x
+        force 'org.apache.groovy:groovy:4.0.23'
+
+        // Force the Apache Groovy version when requested
+        eachDependency { DependencyResolveDetails details ->
+            if (details.requested.group == 'org.apache.groovy') {
+                details.useVersion '4.0.23'
+            }
+        }
+    }
+}

@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: 'gradle'
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: Build & Test
+        run: ./gradlew clean test --no-daemon
+      - name: Generate Serenity Report
+        run: ./gradlew aggregate --no-daemon
+      - name: Upload Serenity Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: serenity-report
+          path: |
+            target/site/serenity/**
+            build/reports/serenity/**
